@@ -62,7 +62,13 @@ func (d *QuarkOrUC) Init(ctx context.Context) error {
 		// 扫码完成, 换取完整 cookie (含 __puus)
 		cookieStr, err := d.loginByScan(ctx, serviceTicket)
 		if err != nil {
-			return err
+			// 换 cookie 失败(如 refresh token is empty/会话过期): 清空扫码状态, 回到扫码流程重新生成二维码
+			d.ScanToken = ""
+			d.ScanReqID = ""
+			d.ScanJar = ""
+			d.ScanTime = 0
+			op.MustSaveDriverStorage(d)
+			return d.startScan(ctx)
 		}
 		d.Cookie = cookieStr
 		d.ScanFrom = true
